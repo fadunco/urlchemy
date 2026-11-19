@@ -2,13 +2,14 @@
 
 ## Status and scope
 
-The native vertical slice connects the production GPUI Kit palette to the tested core.
+The native app connects the production GPUI Kit palette to the tested core.
 The app uses Rust 1.100.0, GPUI Kit 0.9.1, and macOS desktop services.
 The core has no GPUI or macOS dependency.
 
 Headless tests exercise the production view and shell with injected desktop services.
 These tests do not register OS shortcuts, activate native windows, or open a browser.
 Native acceptance is partial. Compilation does not prove native behavior.
+The [acceptance matrix](mvp-acceptance.md) maps product criteria to tests and remaining native checks.
 
 Verification on 2026-11-16:
 

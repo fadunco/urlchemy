@@ -4,12 +4,13 @@ This roadmap proposes the sequence from the agreed [MVP product definition](docs
 to a usable macOS application. It is not an executable implementation plan or
 authorization to scaffold, install dependencies, commit, publish, or delegate.
 
-**Current position:** the native vertical slice is merged into `main` through PR #5.
-The production GPUI Kit palette connects the UI-independent core to configurable macOS shortcuts and browser opening.
-All 74 workspace tests passed again after the merge.
-The maintainer confirmed the basic native journey, Back, dismissal, focus restoration, and browser opening with temporary fixture configuration.
-The [native development guide](docs/native-development.md) records that evidence and the remaining native checks.
-The next milestone completes the agreed MVP journeys.
+**Current position:** MVP journeys and viewport-numbered navigation merged into `main` through [PR #7](https://github.com/fadunco/urlchemy/pull/7).
+All 115 workspace tests passed after that merge.
+The maintainer confirmed basic native navigation, bidirectional Tab traversal, browser opening, and viewport ordinals with temporary fixtures.
+Milestone 6 implementation is complete, but the full native journey matrix remains incomplete.
+The current work is milestone 7: verify and document the first usable MVP.
+The [acceptance matrix](docs/mvp-acceptance.md) maps requirements to evidence and lists pending checks.
+The [native development guide](docs/native-development.md) records manual observations and remaining platform limits.
 The [interaction contract](docs/superpowers/specs/2026-11-15-interaction-contract-design.md) remains the authority for their behavior.
 
 ## How to use this roadmap
@@ -152,6 +153,11 @@ real interface and satisfy the product acceptance criteria, not just core tests.
 ## 7. Verify and document the first usable MVP
 
 **Goal:** establish what actually works and how to use it.
+
+Status: in progress.
+The [README](README.md) describes source-based setup and keyboard usage.
+The [acceptance matrix](docs/mvp-acceptance.md) distinguishes implemented behavior from verified native behavior.
+No declaration of full MVP acceptance or public release follows from this documentation update.
 
 - Check every acceptance criterion in `docs/product.md` against evidence.
 - After the Cargo workspace exists, run:
