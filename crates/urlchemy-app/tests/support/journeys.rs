@@ -161,6 +161,38 @@ fn unchanged_answers_preserve_the_committed_suffix(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn reviewed_answer_can_change_after_preserving_its_suffix(cx: &mut TestAppContext) {
+    let h = setup_source(cx, FOUR);
+    key(cx, &h, "enter");
+    for answer in ["one", "two", "three"] {
+        text(cx, &h, answer);
+        key(cx, &h, "enter");
+    }
+    assert_eq!(value(cx, &h, "W"), "");
+    key(cx, &h, "cmd-[");
+    key(cx, &h, "cmd-[");
+    assert_eq!(value(cx, &h, "Y"), "two");
+    key(cx, &h, "enter");
+    assert_eq!(value(cx, &h, "Z"), "three");
+    key(cx, &h, "cmd-[");
+    assert_eq!(value(cx, &h, "Y"), "two");
+    key(cx, &h, "cmd-a");
+    text(cx, &h, "new-two");
+    assert_eq!(value(cx, &h, "Y"), "new-two");
+    key(cx, &h, "enter");
+    assert_eq!(value(cx, &h, "Z"), "");
+    text(cx, &h, "new-three");
+    key(cx, &h, "enter");
+    assert_eq!(value(cx, &h, "W"), "");
+    text(cx, &h, "four");
+    key(cx, &h, "enter");
+    assert_eq!(
+        opened(&h),
+        "https://review.example.com/x/one/y/new-two/z/new-three/w/four"
+    );
+}
+
+#[gpui_kit::test]
 fn common_choice_changes_invalidate_the_shared_suffix(cx: &mut TestAppContext) {
     for changed in [false, true] {
         let h = setup_source(cx, COMMON);
