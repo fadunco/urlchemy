@@ -2,13 +2,21 @@
 
 ## Status and scope
 
-The native vertical slice connects the production GPUI Kit palette to the tested core.
+The native app connects the production GPUI Kit palette to the tested core.
 The app uses Rust 1.100.0, GPUI Kit 0.9.1, and macOS desktop services.
 The core has no GPUI or macOS dependency.
 
 Headless tests exercise the production view and shell with injected desktop services.
 These tests do not register OS shortcuts, activate native windows, or open a browser.
 Native acceptance is partial. Compilation does not prove native behavior.
+The [acceptance matrix](mvp-acceptance.md) maps product criteria to tests and remaining native checks.
+
+On 2026-12-16, the workspace passed 122 tests, including 36 production-view UI tests and six fixture-preparation tests.
+The independent core run passed 39 tests.
+Formatting, Clippy, diagnostic-script regressions, and compilation of the existing native harness passed.
+The prerequisite check reported that Xcode 27.3 could not execute `metal` because Metal Toolchain was missing.
+No component installation occurred.
+The existing build results do not establish a clean Metal build.
 
 Verification on 2026-11-16:
 
@@ -68,7 +76,7 @@ The list now owns a viewport that fits its body region.
 This prevents rows from extending beneath the footer in smaller windows.
 Headless regressions also verify that scrolling can reach the final row.
 
-The workspace suite passes 115 tests, including 35 production-view UI tests and 18 shell tests.
+At PR #7, the workspace suite passed 115 tests, including 35 production-view UI tests and 18 shell tests.
 Four pure tests cover ordinal geometry and stale mappings.
 Eleven UI tests cover ordinal presentation, activation, event boundaries, and the native scroll fixture.
 Painted-text records verify shortcut content without screenshots.
@@ -113,6 +121,74 @@ Filtering for `Folder 2` assigned Command+1 to `Folder 20`.
 The maintainer also confirmed that scrolling could reach `Folder 30`.
 These are manual observations, not automated OS acceptance results.
 VoiceOver remains unverified.
+
+On 2026-11-18, the maintainer checked the `fixed` fixture with the extended runner.
+Tools → Service status opened `https://status.example.com/company/overview?view=summary` immediately.
+Choose status page → Overview opened `https://status.example.com/company/overview` immediately.
+Neither journey displayed an input or an additional confirmation screen.
+The maintainer confirmed palette closure without recovering focus from the browser in both cases.
+
+During the branching checks, the maintainer reported the expected HTTP Traffic URL with `from=accounts` and `to=billing`.
+On 2026-12-16, the maintainer confirmed the User Activity branch in a newly authorized run.
+Only User identifier appeared, without the source and destination application fields.
+Entering `alice` opened `https://app.datadog.com/company/9d32-users?userID=alice`.
+The maintainer also confirmed palette closure without focus recovery.
+The maintainer then confirmed HTTP Traffic with literal `acc`, without explicitly selecting Accounts.
+It opened `https://app.datadog.com/company/8c21-http?from=acc&to=billing`.
+This distinguishes literal text from the configured Accounts suggestion value.
+The maintainer also confirmed that an unchanged Y answer preserved the committed Z answer in the review fixture.
+The reported final review URL matched Y=`two` and the newly entered Z=`new-three`.
+This run does not establish changed-Y invalidation because Y remained unchanged.
+
+On 2026-12-16, the maintainer checked the `common-review` fixture.
+After choosing Staging and confirming Application=`accounts`, the maintainer returned to Environment and chose Production.
+Application became empty.
+Completing Application=`billing` and Review=`checked` opened `https://review.example.com/production/application/billing?review=checked`.
+This confirms the shared continuation and invalidation of the committed application after an environment change.
+
+On 2026-12-16, the maintainer supplied a screenshot of the `invalid` fixture diagnostic.
+It showed the temporary configuration filename, location 10:15, and pointer `/navigation/0/flow/start/select/options/0/next`.
+It also showed the continuation error message, restart guidance, and Close, without executable flows.
+The shell displays descriptive messages rather than internal diagnostic codes.
+The maintainer also supplied a screenshot of the `missing` fixture.
+It showed the expected configuration path, a file-creation message, restart guidance, and Close.
+It showed no line or column and no executable flows.
+At that stage, native correction and restart of the same configuration file remained unverified.
+
+The maintainer then checked invocation while the linear fixture palette remained open.
+After typing an unconfirmed Section draft, another Control+Option+Space invocation showed a single fresh-root palette.
+The root query was empty and the unfinished draft did not persist.
+The maintainer also confirmed that clicking another application dismissed the unfinished palette without recovering focus.
+The next invocation showed an empty root.
+
+On 2026-12-16, the maintainer checked reserved characters with the linear fixture at commit `ffe02e0`.
+Section=`jobs` and Application=`a/b&c` opened the exact expected URL:
+`https://idp.example.com/company/engineering/application/a%2Fb%26c/jobs?owner=a%2Fb%26c&owner=backup`.
+The browser URL preserved the configured prefix and duplicate query keys.
+It encoded the input slash and ampersand in both the path and query.
+
+The maintainer confirmed invocation, text input, and Escape dismissal in another Space and over a fullscreen application.
+Focus remained in the Space where URLchemy was invoked.
+The maintainer also reported a transient display when changing Spaces with the palette already open.
+The palette briefly appeared in the destination Space before it closed.
+The maintainer accepted deferring this visual issue.
+Its cause and a correction remain uninvestigated.
+
+The maintainer also confirmed five rapid invocation/Escape cycles with the linear fixture.
+The final invocation showed one palette that accepted text without unexpected dismissal.
+This bounded manual check does not establish exhaustive race coverage.
+
+In a later authorized review run, the maintainer changed committed Y from `two` to `new-two`.
+The maintainer confirmed that Z became empty.
+Completing Z=`new-three` and W=`four` opened `https://review.example.com/x/one/y/new-two/z/new-three/w/four`.
+This run confirms native invalidation after changing a committed free-text answer.
+
+The maintainer then checked branch correction with the branching fixture.
+The scoped `dd` and `dashboards` aliases, arrow selection, and pointer activation worked as requested.
+After confirming Source application=`accounts`, the maintainer returned to Dashboard and changed HTTP Traffic to User Activity.
+Only an empty User identifier appeared.
+Completing it with `alice` opened `https://app.datadog.com/company/9d32-users?userID=alice`.
+This confirms the representative native branch-correction journey.
 
 ## Configure and launch the app
 
@@ -187,7 +263,7 @@ cargo test -p urlchemy-app --features native-acceptance --test native_acceptance
 ```
 
 This separate executable creates a temporary fixture home with the production configuration path suffix.
-It loads the public linear fixture and passes its catalog to the production shell.
+By default, it loads the public linear fixture and passes its catalog to the production shell.
 It never reads or changes the user's launcher configuration.
 Normal workspace tests exclude this target.
 The harness removes the fixture directory after a normal exit.
@@ -213,7 +289,7 @@ Set `URLCHEMY_NATIVE_FIXTURE=scroll` to use 30 empty folders instead of the line
 This variant contains no flows or URLs.
 Ordinal activation enters the indicated folder without opening a browser.
 The default fixture remains unchanged when the variable is absent.
-Unknown values stop the harness before application startup.
+Unknown fixture names stop the harness before application startup.
 
 After permission, close previous URLchemy instances and run:
 
@@ -229,12 +305,165 @@ Verify that the final folder remains reachable by scrolling.
 The compiled harness is not an automated OS acceptance suite.
 Record observed results separately from headless results.
 
+### Additional acceptance fixtures
+
+`URLCHEMY_NATIVE_FIXTURE` selects only the names below.
+It does not accept file paths or URLs.
+Every run creates its own temporary home.
+The app's production configuration lookup remains unchanged.
+
+| Value | Contents | Native check |
+| --- | --- | --- |
+| Absent or `linear` | Section and Application inputs | Literal text, suggestions, escaping, browser opening |
+| `scroll` | 30 empty folders | Viewport ordinals without browser opening |
+| `fixed` | Tools, direct destinations, and terminal options | Completion without an input or review screen |
+| `branching` | Datadog dashboard branches | Different required inputs and configured values |
+| `review` | Four inputs: X, Y, Z, W | Preserve or invalidate committed later answers |
+| `common-review` | Environment choice followed by shared inputs | Invalidate a shared continuation after changing the choice |
+| `invalid` | An option without a continuation | Source-aware startup diagnostic |
+| `missing` | No configuration file | Missing-file startup diagnostic |
+
+For example, after separate launch permission:
+
+```sh
+URLCHEMY_NATIVE_FIXTURE=branching cargo test -p urlchemy-app --features native-acceptance --test native_acceptance --locked
+```
+
+Before every run, quit the earlier instance with Command+Q.
+Do not use Escape as a substitute for quitting.
+Obtain browser-opening permission before activating a fixed destination, terminal option, or final answer.
+The scroll, invalid, and missing fixtures cannot execute a flow that opens a browser.
+
+#### Fixed and branching checks
+
+1. With `fixed`, enter Tools and activate Service status.
+   Expect `https://status.example.com/company/overview?view=summary` without an input screen.
+2. Invoke again and enter Choose status page.
+   Choose Overview and expect `https://status.example.com/company/overview` immediately.
+3. With `branching`, enter the direct alias `open-dd`.
+   Choose HTTP Traffic and check that only its Source application and Destination application inputs appear.
+4. Type `acc` and explicitly select Accounts.
+   Confirm that answer, enter `billing`, and confirm the final answer.
+   Expect `https://app.datadog.com/company/8c21-http?from=accounts&to=billing`.
+5. Invoke again, enter `open-dd`, and choose User Activity.
+   Enter `alice`.
+   Expect `https://app.datadog.com/company/9d32-users?userID=alice`.
+6. Repeat HTTP Traffic without explicitly selecting Accounts after typing `acc`.
+   Expect the final URL to contain `from=acc`, not `from=accounts`.
+
+Each completed flow should close the palette without returning focus from the browser.
+Destination-page availability is not part of these checks.
+
+#### Committed-answer checks
+
+1. With `review`, confirm `one`, `two`, and `three` for X, Y, and Z.
+2. Leave W unfinished.
+3. Use Back twice to return to Y.
+4. Confirm Y without changing it.
+   Z should retain `three`.
+5. Return to Y and replace `two` with `new-two`.
+   Confirm Y.
+   Z should now be empty.
+6. Confirm `new-three` for Z and `four` for W.
+   Expect `https://review.example.com/x/one/y/new-two/z/new-three/w/four`.
+
+With `common-review`, choose Staging and confirm `accounts` for Application.
+Leave Review unfinished.
+Return to Environment and choose Production.
+Application and the later Review draft should be empty.
+Complete them with `billing` and `checked`.
+Expect `https://review.example.com/production/application/billing?review=checked`.
+
+#### Diagnostic checks and limits
+
+The `invalid` fixture produces internal diagnostic `E_CONTINUATION`.
+The shell shows its descriptive message and a temporary source path, not the internal code.
+Its pointer is `/navigation/0/flow/start/select/options/0/next`, at line 10, column 15.
+The `missing` fixture produces internal diagnostic `E_CONFIG_MISSING`.
+Expect its descriptive missing-file message and the temporary configuration path.
+Neither state should display executable navigation entries.
+Check dismissal and application-menu recovery without a registered invocation shortcut.
+
+The `native_acceptance` runner passes these failures to the real shell as prepared configuration diagnostics.
+It does not use `StartupState::Loading` or the native service's real home-directory lookup.
+Switching from `invalid` or `missing` to `linear` starts a new temporary home.
+It therefore does not prove correction and restart of the same native file.
+The automated `native_fixtures` target checks correction at the same temporary path without a native window.
+
+Run preparation checks without native effects:
+
+```sh
+cargo test -p urlchemy-app --test native_fixtures --locked
+cargo test -p urlchemy-app --features native-acceptance --test native_acceptance --no-run --locked
+```
+
+The additional fixture names are test support, not new product behavior.
+Their availability is not evidence that the pending native checks passed.
+
+### Recovery at the same configuration path
+
+The separate `native_recovery` runner uses one temporary configuration path across two application processes.
+It starts each shell with `StartupState::Loading` and uses the production background configuration loader.
+A test-only desktop adapter substitutes the temporary path and delegates other desktop operations to the native implementation.
+This does not test native home-directory discovery.
+It does not read or modify the user's launcher configuration.
+
+After launch permission, quit all earlier URLchemy instances.
+Run:
+
+```sh
+cargo test -p urlchemy-app --features native-acceptance --test native_recovery --locked
+```
+
+1. Inspect the first window.
+   Expect the continuation diagnostic at line 10, column 15.
+   Record the temporary configuration path.
+2. Quit with Command+Q.
+   Do not use Close or Escape instead of quitting.
+3. The parent corrects that file and starts the second application automatically.
+   Expect the valid root containing Open application section, without the configuration diagnostic.
+4. Enter the flow.
+   Expect the Section input.
+   Do not complete a URL.
+5. Quit with Command+Q.
+6. Confirm both visible results to the maintainer.
+
+The parent waits for the first process before correction.
+A failed child stops the sequence with an error.
+After both processes exit, the parent removes only its exclusively created temporary home.
+Abnormal termination of the parent can leave that temporary home behind.
+Successful process exits do not prove either visible result.
+On 2026-12-16, the maintainer authorized both windows without browser opening.
+The maintainer confirmed the configuration diagnostic first and the functional catalog after correction and restart.
+The parent process exited with code 0.
+This establishes manual evidence for the representative same-path recovery through production background loading.
+It does not establish native home-directory discovery or every configuration failure mode.
+
+Automated lifecycle checks do not open windows, register shortcuts, or open URLs:
+
+```sh
+cargo test -p urlchemy-app --test recovery_fixtures --locked
+cargo test -p urlchemy-app --features native-acceptance --test native_recovery --no-run --locked
+```
+
+Recovery-runner verification on 2026-12-16 passed 128 workspace tests, including six recovery lifecycle and argument tests.
+Formatting, Clippy including native targets, both native executable builds without execution, and all three diagnostic-script regressions passed.
+The prerequisite check still reported the missing Metal Toolchain.
+These results do not establish native recovery acceptance or a clean Metal build.
+
+The later publication check on 2026-12-16 again passed 128 workspace tests and 39 independent core tests.
+Formatting, Clippy including native targets, both native executable builds, and diagnostic regressions passed.
+The prerequisite check now passed, including Metal compiler execution.
+The earlier missing-toolchain blocker no longer appeared.
+No build from an empty cache was performed.
+
 ## Remaining limits
 
 - Command+1…9 applies only to navigation entries. Options and suggestions do not have ordinal activation.
 - Non-ordinal journeys have headless coverage. The full native branch-correction matrix remains incomplete.
 - The maintainer confirmed global invocation, typing, Escape dismissal, focus restoration, Back, and a fresh root after dismissal and invocation.
-- Invocation while a session remains open, other focus scenarios, shortcut conflicts, Spaces, fullscreen, and OS IME behavior remain unverified.
+- Invocation and Escape dismissal in another Space and over a fullscreen application have manual evidence. Changing Spaces with an open palette briefly displays it in the destination Space before dismissal. This visual issue is deferred.
+- Exhaustive invocation/dismissal race coverage, other focus scenarios, controlled shortcut conflicts, multiple monitors, and OS IME behavior remain unverified.
 - VoiceOver completeness, screenshot regression baselines, packaging, and signing remain later work.
 - A registration-diagnostic banner uses a bounded window instead of automatic compact-height sizing.
 - The hotkey bridge can add up to 100ms of idle backoff after an empty wait.

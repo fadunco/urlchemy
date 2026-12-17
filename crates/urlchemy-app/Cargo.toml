@@ -15,6 +15,11 @@ name = "native_acceptance"
 harness = false
 required-features = ["native-acceptance"]
 
+[[test]]
+name = "native_recovery"
+harness = false
+required-features = ["native-acceptance"]
+
 [dependencies]
 urlchemy-core = { path = "../urlchemy-core" }
 gpui-kit = "=0.9.1"
