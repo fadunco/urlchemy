@@ -153,13 +153,42 @@ The shell displays descriptive messages rather than internal diagnostic codes.
 The maintainer also supplied a screenshot of the `missing` fixture.
 It showed the expected configuration path, a file-creation message, restart guidance, and Close.
 It showed no line or column and no executable flows.
-Native correction and restart of the same configuration file remain unverified.
+At that stage, native correction and restart of the same configuration file remained unverified.
 
 The maintainer then checked invocation while the linear fixture palette remained open.
 After typing an unconfirmed Section draft, another Control+Option+Space invocation showed a single fresh-root palette.
 The root query was empty and the unfinished draft did not persist.
 The maintainer also confirmed that clicking another application dismissed the unfinished palette without recovering focus.
 The next invocation showed an empty root.
+
+On 2026-12-16, the maintainer checked reserved characters with the linear fixture at commit `ffe02e0`.
+Section=`jobs` and Application=`a/b&c` opened the exact expected URL:
+`https://idp.example.com/company/engineering/application/a%2Fb%26c/jobs?owner=a%2Fb%26c&owner=backup`.
+The browser URL preserved the configured prefix and duplicate query keys.
+It encoded the input slash and ampersand in both the path and query.
+
+The maintainer confirmed invocation, text input, and Escape dismissal in another Space and over a fullscreen application.
+Focus remained in the Space where URLchemy was invoked.
+The maintainer also reported a transient display when changing Spaces with the palette already open.
+The palette briefly appeared in the destination Space before it closed.
+The maintainer accepted deferring this visual issue.
+Its cause and a correction remain uninvestigated.
+
+The maintainer also confirmed five rapid invocation/Escape cycles with the linear fixture.
+The final invocation showed one palette that accepted text without unexpected dismissal.
+This bounded manual check does not establish exhaustive race coverage.
+
+In a later authorized review run, the maintainer changed committed Y from `two` to `new-two`.
+The maintainer confirmed that Z became empty.
+Completing Z=`new-three` and W=`four` opened `https://review.example.com/x/one/y/new-two/z/new-three/w/four`.
+This run confirms native invalidation after changing a committed free-text answer.
+
+The maintainer then checked branch correction with the branching fixture.
+The scoped `dd` and `dashboards` aliases, arrow selection, and pointer activation worked as requested.
+After confirming Source application=`accounts`, the maintainer returned to Dashboard and changed HTTP Traffic to User Activity.
+Only an empty User identifier appeared.
+Completing it with `alice` opened `https://app.datadog.com/company/9d32-users?userID=alice`.
+This confirms the representative native branch-correction journey.
 
 ## Configure and launch the app
 
@@ -355,7 +384,7 @@ Expect its descriptive missing-file message and the temporary configuration path
 Neither state should display executable navigation entries.
 Check dismissal and application-menu recovery without a registered invocation shortcut.
 
-The runner passes these failures to the real shell as prepared configuration diagnostics.
+The `native_acceptance` runner passes these failures to the real shell as prepared configuration diagnostics.
 It does not use `StartupState::Loading` or the native service's real home-directory lookup.
 Switching from `invalid` or `missing` to `linear` starts a new temporary home.
 It therefore does not prove correction and restart of the same native file.
@@ -371,12 +400,70 @@ cargo test -p urlchemy-app --features native-acceptance --test native_acceptance
 The additional fixture names are test support, not new product behavior.
 Their availability is not evidence that the pending native checks passed.
 
+### Recovery at the same configuration path
+
+The separate `native_recovery` runner uses one temporary configuration path across two application processes.
+It starts each shell with `StartupState::Loading` and uses the production background configuration loader.
+A test-only desktop adapter substitutes the temporary path and delegates other desktop operations to the native implementation.
+This does not test native home-directory discovery.
+It does not read or modify the user's launcher configuration.
+
+After launch permission, quit all earlier URLchemy instances.
+Run:
+
+```sh
+cargo test -p urlchemy-app --features native-acceptance --test native_recovery --locked
+```
+
+1. Inspect the first window.
+   Expect the continuation diagnostic at line 10, column 15.
+   Record the temporary configuration path.
+2. Quit with Command+Q.
+   Do not use Close or Escape instead of quitting.
+3. The parent corrects that file and starts the second application automatically.
+   Expect the valid root containing Open application section, without the configuration diagnostic.
+4. Enter the flow.
+   Expect the Section input.
+   Do not complete a URL.
+5. Quit with Command+Q.
+6. Confirm both visible results to the maintainer.
+
+The parent waits for the first process before correction.
+A failed child stops the sequence with an error.
+After both processes exit, the parent removes only its exclusively created temporary home.
+Abnormal termination of the parent can leave that temporary home behind.
+Successful process exits do not prove either visible result.
+On 2026-12-16, the maintainer authorized both windows without browser opening.
+The maintainer confirmed the configuration diagnostic first and the functional catalog after correction and restart.
+The parent process exited with code 0.
+This establishes manual evidence for the representative same-path recovery through production background loading.
+It does not establish native home-directory discovery or every configuration failure mode.
+
+Automated lifecycle checks do not open windows, register shortcuts, or open URLs:
+
+```sh
+cargo test -p urlchemy-app --test recovery_fixtures --locked
+cargo test -p urlchemy-app --features native-acceptance --test native_recovery --no-run --locked
+```
+
+Recovery-runner verification on 2026-12-16 passed 128 workspace tests, including six recovery lifecycle and argument tests.
+Formatting, Clippy including native targets, both native executable builds without execution, and all three diagnostic-script regressions passed.
+The prerequisite check still reported the missing Metal Toolchain.
+These results do not establish native recovery acceptance or a clean Metal build.
+
+The later publication check on 2026-12-16 again passed 128 workspace tests and 39 independent core tests.
+Formatting, Clippy including native targets, both native executable builds, and diagnostic regressions passed.
+The prerequisite check now passed, including Metal compiler execution.
+The earlier missing-toolchain blocker no longer appeared.
+No build from an empty cache was performed.
+
 ## Remaining limits
 
 - Command+1…9 applies only to navigation entries. Options and suggestions do not have ordinal activation.
 - Non-ordinal journeys have headless coverage. The full native branch-correction matrix remains incomplete.
 - The maintainer confirmed global invocation, typing, Escape dismissal, focus restoration, Back, and a fresh root after dismissal and invocation.
-- Rapid invocation/dismissal races, other focus scenarios, controlled shortcut conflicts, Spaces, fullscreen, and OS IME behavior remain unverified.
+- Invocation and Escape dismissal in another Space and over a fullscreen application have manual evidence. Changing Spaces with an open palette briefly displays it in the destination Space before dismissal. This visual issue is deferred.
+- Exhaustive invocation/dismissal race coverage, other focus scenarios, controlled shortcut conflicts, multiple monitors, and OS IME behavior remain unverified.
 - VoiceOver completeness, screenshot regression baselines, packaging, and signing remain later work.
 - A registration-diagnostic banner uses a bounded window instead of automatic compact-height sizing.
 - The hotkey bridge can add up to 100ms of idle backoff after an empty wait.
